@@ -1416,7 +1416,7 @@ export const DEFAULT_SCRIPT_SETTINGS: Omit<ScriptSettings, 'updatedAt'> = {
   },
   hero: {
     title: 'Shop our latest collection',
-    subtitle: 'Curated essentials delivered to your door.',
+    subtitle: 'Curated products, picked with care.',
     cta: 'Shop now',
     ctaHref: '/shop',
   },

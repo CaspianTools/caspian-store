@@ -27,7 +27,7 @@ export function HeroCentered({ hero: override, minHeightClass, className }: Hero
   const hero: HeroTokens = {
     title: override?.title ?? settings.hero?.title ?? 'Shop our latest collection',
     subtitle:
-      override?.subtitle ?? settings.hero?.subtitle ?? 'Curated essentials delivered to your door.',
+      override?.subtitle ?? settings.hero?.subtitle ?? 'Curated products, picked with care.',
     cta: override?.cta ?? settings.hero?.cta ?? 'Shop now',
     ctaHref: override?.ctaHref ?? settings.hero?.ctaHref ?? '/shop',
     imageUrl: override?.imageUrl ?? settings.hero?.imageUrl,

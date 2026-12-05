@@ -756,7 +756,7 @@ export const DEFAULT_MESSAGES: MessageDict = {
   'setup.branding.heroTitle': 'Hero title',
   'setup.branding.heroTitlePlaceholder': 'Shop our latest collection',
   'setup.branding.heroSubtitle': 'Hero subtitle',
-  'setup.branding.heroSubtitlePlaceholder': 'Curated essentials delivered to your door.',
+  'setup.branding.heroSubtitlePlaceholder': 'Curated products, picked with care.',
   'setup.branding.heroCta': 'Hero button label',
 
   // Setup — Features
