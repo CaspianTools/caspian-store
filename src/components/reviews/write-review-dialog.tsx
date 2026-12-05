@@ -10,7 +10,7 @@ import { useCaspianFirebase } from '../../provider/caspian-store-provider';
 import { useT } from '../../i18n/locale-context';
 import {
   createReview,
-  hasUserReviewedProduct,
+  getUserReviewStatus,
 } from '../../services/review-service';
 import { StarRatingInput } from '../star-rating-input';
 
@@ -54,7 +54,16 @@ export function WriteReviewDialog({
     }
     setSubmitting(true);
     try {
-      if (await hasUserReviewedProduct(db, user.uid, productId)) {
+      const existing = await getUserReviewStatus(db, user.uid, productId);
+      if (existing === 'pending') {
+        // Already submitted and waiting: say so, and let the page show it.
+        toast({ title: t('reviews.dialog.submitted'), description: t('reviews.dialog.alreadyPending') });
+        reset();
+        onOpenChange(false);
+        onSubmitted?.();
+        return;
+      }
+      if (existing) {
         toast({ title: t('reviews.dialog.alreadyReviewed'), variant: 'destructive' });
         setSubmitting(false);
         return;

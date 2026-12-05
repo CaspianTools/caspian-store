@@ -7,6 +7,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  limit,
   type Firestore,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -62,6 +63,29 @@ export async function hasUserReviewedProduct(
   );
   const snap = await getDocs(q);
   return !snap.empty;
+}
+
+/**
+ * The moderation status of this user's review of `productId`, or null when
+ * they have not reviewed it (v15.5.0). Needs the rule that lets a signed-in
+ * user read their own reviews; the product page uses it to show "awaiting
+ * approval" for a pending review the public list does not include.
+ */
+export async function getUserReviewStatus(
+  db: Firestore,
+  userId: string,
+  productId: string,
+): Promise<FirestoreReview['status'] | null> {
+  const snap = await getDocs(
+    query(
+      caspianCollections(db).reviews,
+      where('productId', '==', productId),
+      where('userId', '==', userId),
+      limit(1),
+    ),
+  );
+  if (snap.empty) return null;
+  return (snap.docs[0].data() as FirestoreReview).status ?? 'pending';
 }
 
 export interface CreateReviewInput {

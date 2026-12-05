@@ -26,6 +26,8 @@ import {
 import {
   doc,
   getDoc,
+  where,
+  query,
   getDocs,
   setDoc,
   updateDoc,
@@ -1305,4 +1307,43 @@ test('storage downloads/**: non-admin upload denied, admin upload allowed', asyn
   await assertSucceeds(
     uploadBytes(storageRef(adminClaimStorage('admin1'), 'downloads/p1/f1'), PNG_1x1, { contentType: 'application/zip' }),
   );
+});
+
+// ---- reviews/{id}: own-review reads (v15.5.0) ---------------------------------
+
+test('reviews/{id}: a shopper reads their own pending review; others cannot', async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'reviews', 'r1'), {
+      productId: 'p1', userId: 'alice', rating: 5, text: 'x', status: 'pending',
+    });
+  });
+  await assertSucceeds(getDoc(doc(authed('alice'), 'reviews', 'r1')));
+  await assertFails(getDoc(doc(authed('mallory'), 'reviews', 'r1')));
+  await assertFails(getDoc(doc(unauthed(), 'reviews', 'r1')));
+});
+
+test('reviews/{id}: the "already reviewed?" query works for a shopper, only on their own reviews', async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'reviews', 'r1'), {
+      productId: 'p1', userId: 'alice', rating: 5, text: 'x', status: 'pending',
+    });
+  });
+  const own = query(collection(authed('alice'), 'reviews'), where('productId', '==', 'p1'), where('userId', '==', 'alice'));
+  await assertSucceeds(getDocs(own));
+  const others = query(collection(authed('mallory'), 'reviews'), where('productId', '==', 'p1'), where('userId', '==', 'alice'));
+  await assertFails(getDocs(others));
+  const all = query(collection(authed('alice'), 'reviews'), where('productId', '==', 'p1'));
+  await assertFails(getDocs(all));
+});
+
+test('reviews/{id}: a shopper still cannot approve or edit their own review', async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'reviews', 'r1'), {
+      productId: 'p1', userId: 'alice', rating: 5, text: 'x', status: 'pending',
+    });
+  });
+  await assertFails(updateDoc(doc(authed('alice'), 'reviews', 'r1'), { status: 'approved' }));
 });

@@ -145,7 +145,13 @@ service cloud.firestore {
     }
 
     match /reviews/{id} {
-      allow read: if resource.data.status == 'approved' || isAdmin();
+      // Approved reviews are public. A signed-in shopper may also read their
+      // own, whatever its status (v15.5.0): the review form checks "already
+      // reviewed?" and the product page shows "awaiting approval" for a
+      // pending one; without this, that query was refused for every
+      // non-admin, so shoppers could not submit a review at all.
+      allow read: if resource.data.status == 'approved' || isAdmin()
+        || (isAuth() && resource.data.userId == request.auth.uid);
       allow create: if isAuth()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending'

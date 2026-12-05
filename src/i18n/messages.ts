@@ -281,6 +281,7 @@ export const DEFAULT_MESSAGES: MessageDict = {
   'reviews.dialog.alreadyReviewed': 'You already reviewed this product',
   'reviews.dialog.submitted': 'Submitted!',
   'reviews.dialog.submittedDesc': 'Your review is pending approval.',
+  'reviews.dialog.alreadyPending': 'You already sent a review of this product. It is waiting for approval.',
   'reviews.pendingNotice': 'Thanks — your review is awaiting approval and will appear here once a store admin approves it.',
   'reviews.dialog.questionSubmittedDesc': 'Your question is pending approval.',
   'reviews.dialog.submit': 'Submit',

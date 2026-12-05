@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FirestoreQuestion, FirestoreReview } from '../../types';
-import { getApprovedReviewsForProduct, type ReviewSortBy } from '../../services/review-service';
+import { getApprovedReviewsForProduct, getUserReviewStatus, type ReviewSortBy } from '../../services/review-service';
+import { useAuth } from '../../context/auth-context';
 import { getApprovedQuestionsForProduct } from '../../services/question-service';
 import { useCaspianFirebase } from '../../provider/caspian-store-provider';
 import { useT } from '../../i18n/locale-context';
@@ -46,6 +47,7 @@ export function ProductReviews({
   mode?: 'combined' | 'reviews-only' | 'questions-only';
 }) {
   const { db } = useCaspianFirebase();
+  const { user } = useAuth();
   const t = useT();
   const [reviews, setReviews] = useState<FirestoreReview[]>([]);
   const [questions, setQuestions] = useState<FirestoreQuestion[]>([]);
@@ -71,6 +73,22 @@ export function ProductReviews({
       /* storage unavailable: the notice still shows on this page */
     }
   }, [pendingKey]);
+  // A review this shopper sent earlier (any tab, any device) that is still
+  // waiting: the public list leaves it out, so say it is awaiting approval.
+  useEffect(() => {
+    if (!user || user.isAnonymous) return;
+    let cancelled = false;
+    getUserReviewStatus(db, user.uid, productId)
+      .then((status) => {
+        if (!cancelled && status === 'pending') setReviewPending(true);
+      })
+      .catch(() => {
+        /* older rules without own-review reads: rely on the tab flag */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, user, productId]);
   const pendingNotice = reviewPending ? (
     <p
       role="status"

@@ -34,6 +34,7 @@ Found by the first embedded store (caspiantools.com/store) in its end-to-end tes
 ### Fixed
 
 - **Promo codes show their discount and survive the payment page.** The cart and checkout ask the new `previewPromoCode` callable (Cloud Functions and server API) what a code takes off, and show the discount and the reduced total; the cart used to say only "applied at checkout". The applied code is kept for the browser tab, so Stripe's back link (which returns to `/checkout` without `?promo=`) no longer drops it and charges full price; a placed order clears it.
+- **Shoppers can review products again, and see their pending review.** The rules let only admins read unapproved reviews, so the review form's "already reviewed?" check was refused for every other shopper. A signed-in shopper may now read their own reviews (new rules tests). The product page shows "awaiting approval" whenever the shopper has a pending review (`getUserReviewStatus`), and sending a second one says it is already waiting instead of erroring.
 - **A submitted review says it is awaiting approval.** The product's reviews section shows a notice after the shopper submits, kept for the tab; until now the review simply did not appear.
 - **Checkout for downloads no longer has two "Contact" headings**: the details section is titled "Your details".
 - **Download-only carts say shipping is not needed** instead of "calculated at checkout".
