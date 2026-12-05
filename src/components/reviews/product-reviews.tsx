@@ -52,6 +52,39 @@ export function ProductReviews({
   const [sortBy, setSortBy] = useState<ReviewSortBy>('recent');
   const [loading, setLoading] = useState(true);
   const [writeOpen, setWriteOpen] = useState(false);
+  // Shown after this shopper submits a review: reviews wait for approval and
+  // are not in the list yet, which read as "nothing happened" (v15.5.0).
+  // Kept for the tab so a reload still explains the missing review.
+  const pendingKey = `caspian:reviewPending:${productId}`;
+  const [reviewPending, setReviewPending] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage.getItem(pendingKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const markPending = useCallback(() => {
+    setReviewPending(true);
+    try {
+      window.sessionStorage.setItem(pendingKey, '1');
+    } catch {
+      /* storage unavailable: the notice still shows on this page */
+    }
+  }, [pendingKey]);
+  const pendingNotice = reviewPending ? (
+    <p
+      role="status"
+      style={{
+        margin: '0 0 12px',
+        padding: '10px 12px',
+        borderRadius: 'var(--caspian-radius, 8px)',
+        background: 'rgba(0,0,0,0.04)',
+        fontSize: 13,
+      }}
+    >
+      {t('reviews.pendingNotice')}
+    </p>
+  ) : null;
   const [askOpen, setAskOpen] = useState(false);
 
   const loadReviews = useCallback(
@@ -135,8 +168,14 @@ export function ProductReviews({
             ]}
           />
         </div>
+        {pendingNotice}
         <ReviewList reviews={reviews} onWriteReview={() => setWriteOpen(true)} />
-        <WriteReviewDialog productId={productId} open={writeOpen} onOpenChange={setWriteOpen} />
+        <WriteReviewDialog
+          productId={productId}
+          open={writeOpen}
+          onOpenChange={setWriteOpen}
+          onSubmitted={markPending}
+        />
       </section>
     );
   }
@@ -191,14 +230,20 @@ export function ProductReviews({
         </div>
 
         <TabsContent value="reviews">
-          <ReviewList reviews={reviews} onWriteReview={() => setWriteOpen(true)} />
+          {pendingNotice}
+        <ReviewList reviews={reviews} onWriteReview={() => setWriteOpen(true)} />
         </TabsContent>
         <TabsContent value="questions">
           <QuestionList questions={questions} onAskQuestion={() => setAskOpen(true)} />
         </TabsContent>
       </Tabs>
 
-      <WriteReviewDialog productId={productId} open={writeOpen} onOpenChange={setWriteOpen} />
+      <WriteReviewDialog
+          productId={productId}
+          open={writeOpen}
+          onOpenChange={setWriteOpen}
+          onSubmitted={markPending}
+        />
       <AskQuestionDialog productId={productId} open={askOpen} onOpenChange={setAskOpen} />
     </section>
   );
