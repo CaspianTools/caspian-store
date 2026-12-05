@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getDoc } from 'firebase/firestore';
+import { doc } from '../firebase/store-paths';
 import type { Order, OrderStatus } from '../types';
 import { getDownloadLink } from '../services/download-service';
 import { useCaspianFirebase } from '../provider/caspian-store-provider';
@@ -47,11 +49,35 @@ function errorKey(error: unknown): string {
  * one download, then hands the browser to it.
  */
 export function OrderDownloads({ order, hideTitle, className }: OrderDownloadsProps) {
-  const { functions } = useCaspianFirebase();
+  const { functions, db } = useCaspianFirebase();
   const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<Record<string, number | null>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Downloads already used, from the buyer's own orderDownloads/{orderId}
+  // counter, so every page shows the same "N of M left" before any click
+  // (v15.5.0; the confirmation page used to say "2 left" and the account
+  // page "3 allowed" for the same file).
+  useEffect(() => {
+    let cancelled = false;
+    getDoc(doc(db, 'orderDownloads', order.id))
+      .then((snap) => {
+        if (cancelled) return;
+        const counts = (snap.exists() ? (snap.get('counts') as Record<string, number> | undefined) : undefined) ?? {};
+        const next: Record<string, number | null> = {};
+        for (const d of order.downloads ?? []) {
+          if (d.downloadLimit > 0) next[d.fileId] = Math.max(0, d.downloadLimit - Number(counts[d.fileId] ?? 0));
+        }
+        setRemaining((r) => ({ ...next, ...r }));
+      })
+      .catch(() => {
+        /* counts unreadable (older rules): fall back to the limit text */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, order.id, order.downloads]);
 
   const downloads = order.downloads ?? [];
   if (downloads.length === 0) return null;
@@ -109,7 +135,7 @@ export function OrderDownloads({ order, hideTitle, className }: OrderDownloadsPr
                   {d.downloadLimit > 0 &&
                     ` · ${
                       typeof left === 'number'
-                        ? t('downloads.remaining', { count: left })
+                        ? t('downloads.remainingOf', { count: left, limit: d.downloadLimit })
                         : t('downloads.limit', { count: d.downloadLimit })
                     }`}
                 </p>

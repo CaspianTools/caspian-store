@@ -15,6 +15,7 @@ const SERVER_CALLABLES = new Set([
   'linkMyGuestOrders',
   'getGuestOrder',
   'getDownloadUrl',
+  'previewPromoCode',
   'createStripeCheckoutSession',
   'getStripeSession',
 ]);

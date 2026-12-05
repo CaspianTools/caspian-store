@@ -96,7 +96,7 @@ export interface PendingCheckout {
   downloads?: PendingDownload[];
 }
 
-function computeDiscount(subtotal: number, promo: FirebaseFirestore.DocumentData): number {
+export function computeDiscount(subtotal: number, promo: FirebaseFirestore.DocumentData): number {
   if (promo.isActive === false) return 0;
   if (promo.minOrderAmount && subtotal < promo.minOrderAmount) return 0;
   let amount = 0;

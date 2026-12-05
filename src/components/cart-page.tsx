@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { usePromoPreview } from '../hooks/use-promo-preview';
+import { readAppliedPromo, saveAppliedPromo } from '../utils/applied-promo';
 import { isDigitalProduct, type CartItem } from '../types';
 import { DigitalDownloadBadge } from './digital-download-badge';
 import { useCart } from '../context/cart-context';
@@ -47,21 +49,25 @@ export function CartPage({
   const formatPrice = formatPriceProp ?? ((n: number) => currencyFormat.format(n));
 
   const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+  // Kept for the tab (utils/applied-promo) so it survives the trip to the
+  // payment page and back; the server previews what it takes off.
+  const [appliedPromo, setAppliedPromo] = useState<string | null>(() => readAppliedPromo());
+  const promo = usePromoPreview(appliedPromo, subtotal);
+  const discount = promo.status === 'valid' ? promo.discount : 0;
+  const allDigital = items.length > 0 && items.every((i) => isDigitalProduct(i.product));
 
   const applyPromo = (e?: React.FormEvent) => {
     e?.preventDefault();
     const code = promoInput.trim().toUpperCase();
     if (!code) return;
-    // Storefront-side promo validation happens at checkout against the
-    // `promoCodes` collection. On this page we only stash the code so it
-    // shows as "applied" and carries into checkout.
     setAppliedPromo(code);
+    saveAppliedPromo(code);
     setPromoInput('');
   };
 
   const clearPromo = () => {
     setAppliedPromo(null);
+    saveAppliedPromo(null);
   };
 
   const checkoutUrl = appliedPromo
@@ -178,8 +184,16 @@ export function CartPage({
               }}
             >
               <span>{t('cart.page.shipping')}</span>
-              <span>{t('cart.page.shippingCalculated')}</span>
+              <span>{allDigital ? t('checkout.digital.noShipping') : t('cart.page.shippingCalculated')}</span>
             </div>
+            {promo.status === 'valid' && discount > 0 && (
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginTop: -8, marginBottom: 20 }}
+              >
+                <span>{t('cart.page.discount', { code: promo.code })}</span>
+                <span>−{formatPrice(discount)}</span>
+              </div>
+            )}
 
             <div style={{ borderTop: '1px solid rgba(0,0,0,0.08)', paddingTop: 16, marginBottom: 20 }}>
               <div
@@ -191,7 +205,7 @@ export function CartPage({
                 }}
               >
                 <span>{t('cart.page.total')}</span>
-                <span>{formatPrice(subtotal)}</span>
+                <span>{formatPrice(Math.max(0, subtotal - discount))}</span>
               </div>
             </div>
 
@@ -223,7 +237,16 @@ export function CartPage({
                   }}
                 >
                   <span>
-                    <strong>{appliedPromo}</strong> · {t('cart.page.promoAppliedAtCheckout')}
+                    <strong>{appliedPromo}</strong> ·{' '}
+                    {promo.status === 'valid'
+                      ? t('cart.page.promoSaved', { amount: formatPrice(discount) })
+                      : promo.status === 'invalid'
+                        ? promo.reason === 'belowMinimum'
+                          ? t('cart.page.promoBelowMinimum')
+                          : promo.reason === 'error'
+                            ? t('cart.page.promoAppliedAtCheckout')
+                            : t('cart.page.promoInvalid')
+                        : t('cart.page.promoChecking')}
                   </span>
                   <button
                     type="button"
@@ -314,8 +337,8 @@ export function CartPage({
 
       <div className="caspian-sticky-cta">
         <div className="caspian-sticky-cta__price">
-          <strong>{formatPrice(subtotal)}</strong>
-          <span>{t('cart.subtotal')}</span>
+          <strong>{formatPrice(Math.max(0, subtotal - discount))}</strong>
+          <span>{discount > 0 ? t('cart.page.total') : t('cart.subtotal')}</span>
         </div>
         <Link href={checkoutUrl} style={{ flex: 1, display: 'flex' }}>
           <Button size="lg" style={{ width: '100%' }}>

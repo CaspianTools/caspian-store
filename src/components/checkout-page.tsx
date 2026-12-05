@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePromoPreview } from '../hooks/use-promo-preview';
+import { readAppliedPromo, saveAppliedPromo } from '../utils/applied-promo';
 import { useCart } from '../context/cart-context';
 import { useAuth } from '../context/auth-context';
 import {
@@ -170,9 +172,14 @@ export function CheckoutPage({
   const { toast } = useToast();
   const { startCheckout, loading, ready, error, activePlugin } = useCheckout();
   const t = useT();
-  // Carried over from the cart page's promo field (`/checkout?promo=CODE`).
+  // Carried over from the cart (`/checkout?promo=CODE`), or remembered for
+  // the tab: the payment page's back link returns here without `?promo=`.
   // The server re-validates; this is display + pass-through only.
-  const promoCode = nav.searchParams?.get('promo')?.trim().toUpperCase() || null;
+  const promoFromUrl = nav.searchParams?.get('promo')?.trim().toUpperCase() || null;
+  const promoCode = promoFromUrl ?? readAppliedPromo();
+  useEffect(() => {
+    if (promoFromUrl) saveAppliedPromo(promoFromUrl);
+  }, [promoFromUrl]);
   const [signInOpen, setSignInOpen] = useState(false);
   const [signInEmail, setSignInEmail] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
@@ -353,9 +360,11 @@ export function CheckoutPage({
   const showTaxRow = site?.taxMode === 'flat' || site?.taxMode === 'per-country';
   const taxLabel = site?.taxLabel || t('checkout.taxDefault');
   const shippingCost = allDigital ? 0 : selectedRate?.price ?? 0;
+  const promo = usePromoPreview(promoCode, subtotal);
+  const discount = promo.status === 'valid' ? promo.discount : 0;
   const total = useMemo(
-    () => subtotal + shippingCost + taxAmount,
-    [subtotal, shippingCost, taxAmount],
+    () => Math.max(0, subtotal + shippingCost + taxAmount - discount),
+    [subtotal, shippingCost, taxAmount, discount],
   );
 
   // ---- Auto-anon-signin for guest checkout ----
@@ -673,7 +682,18 @@ export function CheckoutPage({
             value={form.countryCode || allDigital ? formatPrice(taxAmount) : t('checkout.taxPending')}
           />
         )}
-        {promoCode && <SummaryRow label={t('checkout.promoLine')} value={promoCode} />}
+        {promoCode && (
+          <SummaryRow
+            label={t('checkout.promoLine')}
+            value={
+              promo.status === 'valid'
+                ? `${promo.code} −${formatPrice(discount)}`
+                : promo.status === 'invalid' && promo.reason !== 'error'
+                  ? `${promoCode} · ${t('cart.page.promoInvalid')}`
+                  : promoCode
+            }
+          />
+        )}
       </div>
       <div
         style={{

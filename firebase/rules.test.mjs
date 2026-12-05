@@ -26,6 +26,7 @@ import {
 import {
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -1273,14 +1274,18 @@ test('orders/{id}: create rejected when it carries download entitlements', async
   );
 });
 
-test('orderDownloads/{orderId}: buyer can neither read nor reset their counts', async () => {
+test('orderDownloads/{orderId}: buyer reads own counts but cannot reset them; others cannot read', async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'orderDownloads', 'o1'), { userId: 'alice', counts: { f1: 3 } });
   });
-  const db = authed('alice');
-  await assertFails(getDoc(doc(db, 'orderDownloads', 'o1')));
-  await assertFails(setDoc(doc(db, 'orderDownloads', 'o1'), { userId: 'alice', counts: {} }));
+  await assertSucceeds(getDoc(doc(authed('alice'), 'orderDownloads', 'o1')));
+  await assertFails(getDoc(doc(authed('mallory'), 'orderDownloads', 'o1')));
+  await assertFails(getDoc(doc(unauthed(), 'orderDownloads', 'o1')));
+  await assertFails(setDoc(doc(authed('alice'), 'orderDownloads', 'o1'), { userId: 'alice', counts: {} }));
+  await assertFails(getDocs(collection(authed('alice'), 'orderDownloads')));
+  // Nothing downloaded yet: the buyer's read of a missing doc is allowed and empty.
+  await assertSucceeds(getDoc(doc(authed('alice'), 'orderDownloads', 'o2')));
 });
 
 test('storage downloads/**: signed-in non-admin cannot read a product file', async () => {

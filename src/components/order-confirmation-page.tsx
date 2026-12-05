@@ -11,6 +11,7 @@ import { useCaspianFirebase, useCaspianLink } from '../provider/caspian-store-pr
 import { useFormatCurrency, useLocale, useT } from '../i18n/locale-context';
 import { Skeleton, Separator, Badge } from '../ui/misc';
 import { cn } from '../utils/cn';
+import { saveAppliedPromo } from '../utils/applied-promo';
 
 const MAX_POLL_ATTEMPTS = 6;
 const POLL_INTERVAL_MS = 1500;
@@ -45,6 +46,10 @@ export function OrderConfirmationPage({
   const currencyFormat = useFormatCurrency(settings.defaultCurrency);
   const formatPrice = formatPriceProp ?? ((n: number) => currencyFormat.format(n));
   const [order, setOrder] = useState<Order | null>(null);
+  // A placed order used the applied promo code; the next cart starts without it.
+  useEffect(() => {
+    if (order) saveAppliedPromo(null);
+  }, [order]);
   const [loading, setLoading] = useState(true);
   const clearedFor = useRef<string | null>(null);
 

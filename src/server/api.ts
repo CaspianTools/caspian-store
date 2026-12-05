@@ -52,6 +52,8 @@ const CALLABLES: Record<string, CallableLoader> = {
   createStripeCheckoutSession: async () =>
     (await import('../../firebase/functions-stripe/src/stripe-checkout'))
       .createStripeCheckoutSession as unknown as ShimCallable,
+  previewPromoCode: async () =>
+    (await import('../../firebase/functions-stripe/src/promo-preview')).previewPromoCode as unknown as ShimCallable,
   getStripeSession: async () =>
     (await import('../../firebase/functions-stripe/src/stripe-session')).getStripeSession as unknown as ShimCallable,
 };
@@ -65,6 +67,7 @@ const EMBEDDED_CALLABLES = new Set([
   'linkMyGuestOrders',
   'getGuestOrder',
   'getDownloadUrl',
+  'previewPromoCode',
   'createStripeCheckoutSession',
   'getStripeSession',
 ]);

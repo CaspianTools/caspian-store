@@ -109,8 +109,11 @@ service cloud.firestore {
 
     // Per-order download counts for digital products (v15.4.0), written only
     // by the getDownloadUrl callable so a buyer cannot reset their own limit.
+    // The buyer may read their own counts (v15.5.0) so the store can show
+    // "N of M left"; a missing doc (nothing downloaded yet) reads as absent.
     match /orderDownloads/{orderId} {
-      allow read, write: if false;
+      allow get: if isAuth() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list, write: if false;
     }
 
     match /users/{uid} {

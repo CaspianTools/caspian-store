@@ -33,6 +33,9 @@ Found by the first embedded store (caspiantools.com/store) in its end-to-end tes
 
 ### Fixed
 
+- **Promo codes show their discount and survive the payment page.** The cart and checkout ask the new `previewPromoCode` callable (Cloud Functions and server API) what a code takes off, and show the discount and the reduced total; the cart used to say only "applied at checkout". The applied code is kept for the browser tab, so Stripe's back link (which returns to `/checkout` without `?promo=`) no longer drops it and charges full price; a placed order clears it.
+- **Download-only carts say shipping is not needed** instead of "calculated at checkout".
+- **Downloads show the same "N of M left" everywhere.** `<OrderDownloads>` reads the buyer's own `orderDownloads/{orderId}` counter. The rules now let the buyer `get` their own counter (never list or write it). Before, the confirmation page said "2 left" while the account page said "3 allowed".
 - **Embedded admin access applies at once.** When the signed-in user is not a store admin, `AdminGuard` now refreshes their ID token once before showing "no access". A `storeAdmin` claim granted after sign-in therefore works without signing out and in again.
 - **Sign-in no longer sticks on "Signing in…".** The login page now moves on as soon as the user is signed in. Before, it waited for the sign-in call to return, and a Google popup that was slow to report back (or never did) left the button spinning.
 
