@@ -31,7 +31,14 @@ npm run clean       # rimraf dist
 
 A `prepare` script also runs `tsup` on `npm install` — this is how `npm install github:CaspianTools/script-caspian-store` produces a usable `dist/` without a separate build step. Do not remove it.
 
-**No test runner and no linter are configured.** Do not add Jest/Vitest/Playwright/ESLint/Biome/Prettier without asking the user first.
+**No unit-test runner and no linter are configured.** Do not add Jest/Vitest/ESLint/Biome/Prettier without asking the user first. The two test suites that do exist are the Firestore rules tests (`npm test`) and the Playwright browser tests (owner, 6 Dec 2026):
+
+```bash
+npm run test:e2e:setup   # build, npm pack, install the tarball into tests/e2e/site (again after changing src/)
+npm run test:e2e         # Auth + Firestore emulators, seed a made-up shop, run tests/e2e/*.spec.ts
+```
+
+The browser tests drive [tests/e2e/site](tests/e2e/site), a minimal Next.js consumer that installs the **packed** library (one copy of React, as on a real site) and is wired to a `demo-` project on the emulators in [tests/e2e/site/app/emulators.ts](tests/e2e/site/app/emulators.ts). Ports (dev server 9112, Auth 9312, Firestore 8112, hub 4412, logging 4612) live in [firebase.e2e.json](firebase.e2e.json) and [playwright.config.ts](playwright.config.ts). The seed is [tests/e2e/seed.mjs](tests/e2e/seed.mjs) on top of [firebase/seed/seed.mjs](firebase/seed/seed.mjs); checkout uses the cash-on-delivery plugin, so no test calls Stripe or a Cloud Function. Every test fails if a request reaches a live Firebase or Stripe host. CI runs them on every pull request ([e2e.yml](.github/workflows/e2e.yml)). When a storefront label, route or checkout field changes, update the specs in the same change.
 
 Cloud Functions under [firebase/functions/](firebase/functions/) are a separate Node 20 project with their own `package.json` and `tsconfig.json`; they are **not** part of the tsup build. Build them from inside that directory (`npm run build` there).
 

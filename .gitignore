@@ -34,3 +34,8 @@ credentials.json
 .cache/
 coverage/
 *.tsbuildinfo
+# Browser tests (tests/e2e): the packed library, the run's report and traces.
+tests/e2e/site/.pack/
+tests/e2e/site/next-env.d.ts
+playwright-report/
+test-results/
