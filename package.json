@@ -1,6 +1,6 @@
 {
   "name": "@caspian-explorer/script-caspian-store",
-  "version": "15.4.0",
+  "version": "15.4.1",
   "description": "Framework-agnostic React e-commerce store. Bring your own Firebase. Install into any React app (Next.js, Vite, CRA).",
   "license": "MIT",
   "author": "Caspian-Explorer",
@@ -60,7 +60,9 @@
     "typecheck": "tsc --noEmit",
     "clean": "rimraf dist",
     "prepare": "tsup",
-    "test": "cd firebase && firebase emulators:exec --only firestore,storage \"cd .. && node --test --test-concurrency=1 firebase/rules.test.mjs firebase/embedded-rules.test.mjs\""
+    "test": "cd firebase && firebase emulators:exec --only firestore,storage \"cd .. && node --test --test-concurrency=1 firebase/rules.test.mjs firebase/embedded-rules.test.mjs\"",
+    "test:e2e:setup": "node tests/e2e/setup.mjs",
+    "test:e2e": "firebase emulators:exec --config firebase.e2e.json --only auth,firestore --project demo-caspian-e2e \"node tests/e2e/run.mjs\""
   },
   "peerDependencies": {
     "firebase": "^13.0.0 || ^12.0.0 || ^11.0.0 || ^10.0.0",
@@ -74,6 +76,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
+    "@playwright/test": "1.63.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "firebase": "^12.19.0",

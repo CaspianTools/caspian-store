@@ -16,6 +16,21 @@ Do not omit the heading, rename it, or fold it into `### Notes`. This is how
 customers tell at a glance whether an upgrade needs attention.
 -->
 
+## v15.4.1 — Browser tests on every pull request
+
+### Added
+
+- **Playwright browser tests** (`npm run test:e2e:setup`, then `npm run test:e2e`): the storefront clicked through in Chromium against the Firebase Auth and Firestore emulators with a made-up shop and shopper. Covered: the home page and a product page load; add to cart and see the cart; the sign-in page renders, a shopper signs in, a wrong password is refused; a guest checks out up to "Continue to payment" and places a cash-on-delivery order. The library is packed and installed into a minimal Next.js test site (`tests/e2e/site`), exactly as a consumer installs it. No real project, key or payment provider is used.
+- **CI:** the `Browser tests` workflow runs them on every pull request and keeps the report and traces when they fail.
+
+### Known issue
+
+- A cash-on-delivery, bank-transfer or cheque order fails when the shopper leaves **Phone** or **Order notes** blank: the checkout sends those fields as `undefined`, which Firestore refuses. Stripe checkout is unaffected. A browser test marks this as an expected failure until it is fixed ([#184](https://github.com/CaspianTools/caspian-store/issues/184)).
+
+### No consumer action required
+
+Test tooling and CI only: `@playwright/test` is a dev dependency and nothing in `dist/` changed.
+
 ## v15.4.0 — Embedded mode, digital products, base path, payment plugin registry
 
 The store can now run inside another app: the host's Firebase project, sign-in,
