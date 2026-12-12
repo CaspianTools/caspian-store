@@ -27,6 +27,7 @@ Found by the first embedded store (caspiantools.com/store) in its end-to-end tes
 
 ### Changed
 
+- **Stripe Checkout charges in the store's currency.** Checkout sessions turn off Stripe's Adaptive Pricing (`adaptive_pricing: { enabled: false }`), so a buyer pays the price the shop showed in the shop's currency; with it on, Stripe opened in the buyer's local currency (TRY in Turkey) and hid the shop's price behind a toggle.
 - **The default hero subtitle no longer promises delivery** ("Curated products, picked with care." instead of "…delivered to your door."), so a store that sells downloads does not open with a shipping claim before its owner sets one.
 - **`embedded.css` link rules only reach class-less links.** A host header drawn inside the store's wrapper keeps its own link colours; before, `.caspian-store a` turned a host's white button label dark.
 - **Embedded stores leave out the store's header and footer by default.** In embedded mode the store renders in the host page's body, under the host's own header. Pass `header` / `footer` to `CaspianRoot` to show them anyway, for example on a subdomain store with its own look. Standalone stores are unchanged.

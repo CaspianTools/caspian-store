@@ -343,6 +343,10 @@ export const createStripeCheckoutSession = onCall(
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: 'payment',
       payment_method_types: ['card'],
+      // Charge in the currency the shop shows. With Stripe's Adaptive Pricing
+      // on (an account setting), Checkout otherwise opens in the buyer's local
+      // currency (TRY in Turkey) with the store's price behind a small toggle.
+      adaptive_pricing: { enabled: false },
       line_items: lineItems,
       success_url: data.successUrl.includes('{CHECKOUT_SESSION_ID}')
         ? data.successUrl
